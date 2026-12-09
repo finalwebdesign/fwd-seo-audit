@@ -7,6 +7,8 @@ export const config = {
   // Shared secret the WordPress plugin sends in the X-API-Key header.
   apiKey: process.env.API_KEY || '',
   // Google PageSpeed Insights API key (free). Optional, but without it Google rate-limits hard.
+  // Signs dashboard login links and sessions. Defaults to a value derived from API_KEY.
+  sessionSecret: process.env.SESSION_SECRET || '',
   pagespeedKey: process.env.PAGESPEED_API_KEY || '',
   // Cloudflare Turnstile secret. When set, free audits must carry a valid token.
   turnstileSecret: process.env.TURNSTILE_SECRET || '',

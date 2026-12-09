@@ -6,6 +6,7 @@ import { normaliseSiteUrl } from './safety.js';
 import { createAudit, getAudit, updateAudit, countRecent, findCached } from './db.js';
 import { enqueueAudit, queueStats } from './queue.js';
 import { verifyTurnstile } from './turnstile.js';
+import { registerAccountRoutes } from './accountRoutes.js';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -53,10 +54,12 @@ export function buildApp() {
 
   app.get('/v1/audits/:id', async (req, reply) => {
     const audit = getAudit(req.params.id);
-    if (!audit) return reply.code(404).send({ error: 'Audit not found' });
+    if (!audit || audit.tier !== 'free') return reply.code(404).send({ error: 'Audit not found' });
     const { id, site, status, progress, error, result, created_at: createdAt, finished_at: finishedAt } = audit;
     return { id, site, status, progress, error, createdAt, finishedAt, result };
   });
+
+  registerAccountRoutes(app);
 
   return app;
 }

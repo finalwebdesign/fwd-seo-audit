@@ -52,3 +52,18 @@
 .fwd-audit__again{margin-top:24px;text-align:center;font-size:14px}
 @media (max-width:720px){.fwd-audit__fields{grid-template-columns:1fr}.fwd-audit__tiles{grid-template-columns:repeat(2,1fr)}.fwd-audit__head,.fwd-audit__cta,.fwd-audit__upgrade{flex-direction:column;text-align:center}.fwd-audit__cats li{grid-template-columns:1fr 1fr 32px}.fwd-audit__passed{columns:1}}
 @media print{.fwd-audit__form,.fwd-audit__again,.fwd-audit__upgrade,.fwd-audit__cta a{display:none!important}.fwd-audit__issue{break-inside:avoid}.fwd-audit details>div{display:block}}
+.fwd-dash__head{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid var(--fa-line);padding-bottom:16px}
+.fwd-dash__head h3{margin:0}
+.fwd-dash__muted{color:var(--fa-muted);font-size:14px;margin:0}
+.fwd-dash__usage{text-align:right}.fwd-dash__usage b{display:block;font-size:22px}.fwd-dash__usage span{font-size:13px;color:var(--fa-muted)}
+.fwd-dash__sites{list-style:none;padding:0;margin:0 0 12px}
+.fwd-dash__site{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--fa-line);border-radius:10px;padding:14px 16px;margin-bottom:8px}
+.fwd-dash__score{font-weight:700}.fwd-dash__score.good{color:var(--fa-good)}.fwd-dash__score.ok{color:#b06000}.fwd-dash__score.bad{color:var(--fa-bad)}
+.fwd-dash__add{display:flex;gap:8px}.fwd-dash__add input{flex:1;padding:12px 14px;border:1px solid #c7ccd1;border-radius:8px;font-size:16px}
+.fwd-dash__link{background:none;border:0;color:var(--fa-accent);cursor:pointer;font-size:14px;text-decoration:underline;padding:0}
+.fwd-dash__table{width:100%;border-collapse:collapse;font-size:14px}.fwd-dash__table th,.fwd-dash__table td{text-align:left;padding:8px;border-bottom:1px solid var(--fa-line)}
+.fwd-dash__soon{background:#f6f7f9;border-radius:10px;padding:16px}
+.fwd-dash__report{margin-top:24px}
+.fwd-dash__login{text-align:center;padding:32px;border:1px solid var(--fa-line);border-radius:12px}
+.fwd-dash>.fwd-dash__body{background:#fff;border:1px solid var(--fa-line);border-radius:12px;padding:24px}
+@media (max-width:720px){.fwd-dash__site,.fwd-dash__head{flex-direction:column;align-items:flex-start}.fwd-dash__add{flex-direction:column}}

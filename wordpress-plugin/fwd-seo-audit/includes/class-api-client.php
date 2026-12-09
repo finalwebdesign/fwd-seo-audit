@@ -6,7 +6,7 @@ if (!defined('ABSPATH')) {
 /** Talks to the audit service. The API key never reaches the browser. */
 class FWD_SEO_Audit_Api_Client
 {
-    private static function request($method, $path, $body = null)
+    public static function request($method, $path, $body = null, $session = null)
     {
         $base = FWD_SEO_Audit_Settings::get('service_url');
         $key = FWD_SEO_Audit_Settings::get('api_key');
@@ -18,6 +18,9 @@ class FWD_SEO_Audit_Api_Client
             'timeout' => 15,
             'headers' => ['X-API-Key' => $key, 'Content-Type' => 'application/json'],
         ];
+        if ($session) {
+            $args['headers']['X-Account-Session'] = $session;
+        }
         if ($body !== null) {
             $args['body'] = wp_json_encode($body);
         }

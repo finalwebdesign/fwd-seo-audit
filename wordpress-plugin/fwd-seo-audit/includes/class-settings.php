@@ -18,6 +18,7 @@ class FWD_SEO_Audit_Settings
             'cta_url' => home_url('/contact/'),
             'cta_text' => 'Book a free strategy call',
             'pricing_url' => '',
+            'client_area_url' => 'https://clients.finalwebdesign.com/clientarea.php?action=services',
             'email_visitor' => '1',
         ];
     }
@@ -52,6 +53,7 @@ class FWD_SEO_Audit_Settings
         $out['cta_url'] = esc_url_raw($in['cta_url'] ?? '');
         $out['cta_text'] = sanitize_text_field($in['cta_text'] ?? '');
         $out['pricing_url'] = esc_url_raw($in['pricing_url'] ?? '');
+        $out['client_area_url'] = esc_url_raw($in['client_area_url'] ?? '');
         $out['email_visitor'] = empty($in['email_visitor']) ? '0' : '1';
         return $out;
     }
@@ -67,7 +69,7 @@ class FWD_SEO_Audit_Settings
         ?>
         <div class="wrap">
             <h1>SEO Audit</h1>
-            <p>Add the tool to any page with the shortcode <code>[fwd_seo_audit]</code> (in Elementor, use the Shortcode widget).</p>
+            <p>Free audit: <code>[fwd_seo_audit]</code>. Subscriber dashboard: <code>[fwd_seo_dashboard]</code>. In Elementor, use the Shortcode widget.</p>
             <?php if ($health !== null) : ?>
                 <div class="notice <?php echo is_wp_error($health) ? 'notice-error' : 'notice-success'; ?> inline"><p>
                     <?php echo is_wp_error($health) ? 'Audit service not reachable: ' . esc_html($health->get_error_message()) : 'Audit service connected.'; ?>
@@ -91,6 +93,9 @@ class FWD_SEO_Audit_Settings
                     <tr><th><label for="pu">Subscription plans link</label></th>
                         <td><input id="pu" class="regular-text" type="url" name="<?php echo esc_attr($name); ?>[pricing_url]" value="<?php echo esc_attr($o['pricing_url']); ?>">
                         <p class="description">Where "Upgrade" buttons go, for example your WHMCS order page.</p></td></tr>
+                    <tr><th><label for="ca">Client area link</label></th>
+                        <td><input id="ca" class="regular-text" type="url" name="<?php echo esc_attr($name); ?>[client_area_url]" value="<?php echo esc_attr($o['client_area_url']); ?>">
+                        <p class="description">Where subscribers log in (WHMCS). Shown when their dashboard session has expired.</p></td></tr>
                     <tr><th>Email the report</th>
                         <td><label><input type="checkbox" name="<?php echo esc_attr($name); ?>[email_visitor]" value="1" <?php checked($o['email_visitor'], '1'); ?>> Send visitors a link to their report</label></td></tr>
                 </table>
