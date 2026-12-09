@@ -8,7 +8,7 @@ Free and subscription SEO audit tool for finalwebdesign.com.
 
 Plans live in `service/src/plans.js` (Pro: 1 site, 500 pages/scan, 8 scans/month. Business: 3 sites, 1,000 pages/scan, 30 scans/month).
 
-Planned next: Google Search Console rankings, scheduled monthly PDF reports.
+Subscribers can also connect Google Search Console (read-only) to see clicks, impressions, average position, top searches and pages, and track keywords (100 on Pro, 300 on Business) with a 13-week position trend. On the 1st of each month the service rescans every subscriber site and emails a report (score change, issues fixed and new, Search Console numbers, keyword positions). Scheduled scans don't count toward the monthly scan allowance.
 
 ## Run the service
 
@@ -47,3 +47,12 @@ Both need header `X-API-Key`.
 5. In WordPress, create a page (e.g. `/seo-audit/dashboard/`) with `[fwd_seo_dashboard]` and exclude it from WP Rocket caching.
 
 Subscribers click "Open SEO Dashboard" in WHMCS, which sends a one-time login link (10 minutes) to the dashboard page. The plugin swaps it for a 30-day HttpOnly session cookie.
+
+## Google Cloud setup (PageSpeed + Search Console)
+
+1. In [Google Cloud Console](https://console.cloud.google.com/) create a project, e.g. "FWD SEO Audit".
+2. APIs & Services > Library: enable **PageSpeed Insights API** and **Google Search Console API**.
+3. Credentials > Create credentials > API key. Restrict it to the PageSpeed Insights API. Put it in `PAGESPEED_API_KEY`.
+4. Google Auth Platform (OAuth consent screen): External; app name "Final Web Design SEO Audit"; your support email; authorized domain `finalwebdesign.com`; links to your privacy policy and terms. Add the scope `https://www.googleapis.com/auth/webmasters.readonly`.
+5. Clients > Create client > Web application. Authorized redirect URI: `https://audit.finalwebdesign.com/oauth/google/callback` (your `PUBLIC_URL` + `/oauth/google/callback`). Put the ID and secret in `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
+6. Publish the app and submit it for verification. `webmasters.readonly` is a sensitive scope: until Google verifies the app, users see an "unverified app" warning, and while the app is in Testing mode only listed test users can connect and their connection expires after 7 days.

@@ -31,7 +31,7 @@ class FWD_SEO_Audit_Api_Client
         $code = wp_remote_retrieve_response_code($res);
         $data = json_decode(wp_remote_retrieve_body($res), true);
         if ($code >= 400) {
-            return new WP_Error('fwd_api', $data['error'] ?? 'The audit service returned an error.', ['status' => $code]);
+            return new WP_Error('fwd_api', $data['error'] ?? 'The audit service returned an error.', ['status' => $code, 'needs' => $data['needs'] ?? null]);
         }
         return $data;
     }

@@ -65,7 +65,7 @@ class FWD_SEO_Audit_Dashboard
                 $res = FWD_SEO_Audit_Api_Client::request($method, $pathBuilder($req), $body, $session);
                 if (is_wp_error($res)) {
                     $data = $res->get_error_data();
-                    return new WP_Error($res->get_error_code(), $res->get_error_message(), ['status' => $data['status'] ?? 502]);
+                    return new WP_Error($res->get_error_code(), $res->get_error_message(), ['status' => $data['status'] ?? 502, 'needs' => $data['needs'] ?? null]);
                 }
                 $response = rest_ensure_response($res);
                 $response->header('Cache-Control', 'no-store');
@@ -88,6 +88,27 @@ class FWD_SEO_Audit_Dashboard
         })]);
         register_rest_route($ns, '/me/audits/' . $id, ['methods' => 'GET', 'permission_callback' => $open, 'callback' => $proxy('GET', function ($r) {
             return '/v1/me/audits/' . $r['id'];
+        })]);
+        register_rest_route($ns, '/me/google/connect', ['methods' => 'POST', 'permission_callback' => $open, 'callback' => $proxy('POST', function () {
+            return '/v1/me/google/connect';
+        })]);
+        register_rest_route($ns, '/me/google', ['methods' => 'DELETE', 'permission_callback' => $open, 'callback' => $proxy('DELETE', function () {
+            return '/v1/me/google';
+        })]);
+        register_rest_route($ns, '/me/google/properties', ['methods' => 'GET', 'permission_callback' => $open, 'callback' => $proxy('GET', function () {
+            return '/v1/me/google/properties';
+        })]);
+        register_rest_route($ns, '/me/sites/' . $id . '/property', ['methods' => 'POST', 'permission_callback' => $open, 'callback' => $proxy('POST', function ($r) {
+            return '/v1/me/sites/' . $r['id'] . '/property';
+        })]);
+        register_rest_route($ns, '/me/sites/' . $id . '/keywords', ['methods' => 'POST', 'permission_callback' => $open, 'callback' => $proxy('POST', function ($r) {
+            return '/v1/me/sites/' . $r['id'] . '/keywords';
+        })]);
+        register_rest_route($ns, '/me/sites/' . $id . '/keywords/(?P<kid>[0-9a-f-]{36})', ['methods' => 'DELETE', 'permission_callback' => $open, 'callback' => $proxy('DELETE', function ($r) {
+            return '/v1/me/sites/' . $r['id'] . '/keywords/' . $r['kid'];
+        })]);
+        register_rest_route($ns, '/me/sites/' . $id . '/rankings', ['methods' => 'GET', 'permission_callback' => $open, 'callback' => $proxy('GET', function ($r) {
+            return '/v1/me/sites/' . $r['id'] . '/rankings' . ($r['fresh'] === '1' ? '?fresh=1' : '');
         })]);
         register_rest_route($ns, '/me/logout', ['methods' => 'POST', 'permission_callback' => $open, 'callback' => function () {
             setcookie(self::COOKIE, '', ['expires' => time() - 3600, 'path' => '/', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax']);

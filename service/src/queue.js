@@ -24,7 +24,7 @@ function pump() {
   }
 }
 
-async function run({ id, url, maxPages }) {
+async function run({ id, url, maxPages, onDone }) {
   updateAudit(id, { status: 'running' });
   try {
     const result = await runAudit(url, {
@@ -38,4 +38,5 @@ async function run({ id, url, maxPages }) {
     if (!err.userFacing) console.error(`audit ${id} failed`, err);
     updateAudit(id, { status: 'failed', error: msg, finished_at: new Date().toISOString() });
   }
+  if (onDone) await Promise.resolve(onDone(id)).catch((err) => console.error(`after-audit hook for ${id} failed`, err));
 }

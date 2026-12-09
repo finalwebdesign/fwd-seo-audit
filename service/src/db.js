@@ -45,6 +45,34 @@ export function openDb(file = config.dbPath) {
       created_at TEXT NOT NULL,
       UNIQUE(account_id, url)
     );
+    CREATE TABLE IF NOT EXISTS google_connections (
+      account_id TEXT PRIMARY KEY REFERENCES accounts(id),
+      refresh_token TEXT NOT NULL,
+      scope TEXT,
+      connected_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS keywords (
+      id TEXT PRIMARY KEY,
+      site_id TEXT NOT NULL REFERENCES sites(id),
+      keyword TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      UNIQUE(site_id, keyword)
+    );
+    CREATE TABLE IF NOT EXISTS cache (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      expires INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS report_runs (
+      site_id TEXT NOT NULL,
+      period TEXT NOT NULL,
+      audit_id TEXT,
+      status TEXT NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      error TEXT,
+      sent_at TEXT,
+      PRIMARY KEY (site_id, period)
+    );
     CREATE TABLE IF NOT EXISTS used_tokens (
       jti TEXT PRIMARY KEY,
       exp INTEGER NOT NULL
@@ -97,6 +125,9 @@ export function failInterrupted() {
 function migrate() {
   const cols = db.prepare('PRAGMA table_info(audits)').all().map((c) => c.name);
   if (!cols.includes('site_id')) db.exec('ALTER TABLE audits ADD COLUMN site_id TEXT');
+  if (!cols.includes('scheduled')) db.exec('ALTER TABLE audits ADD COLUMN scheduled INTEGER NOT NULL DEFAULT 0');
+  const siteCols = db.prepare('PRAGMA table_info(sites)').all().map((c) => c.name);
+  if (!siteCols.includes('gsc_property')) db.exec('ALTER TABLE sites ADD COLUMN gsc_property TEXT');
 }
 
 // ---- Accounts ----
@@ -135,13 +166,15 @@ export function addSite({ id, accountId, url }) {
 }
 
 export function removeSite(accountId, siteId) {
+  if (!getSite(accountId, siteId)) return false;
+  db.prepare('DELETE FROM keywords WHERE site_id = ?').run(siteId);
   return db.prepare('DELETE FROM sites WHERE account_id = ? AND id = ?').run(accountId, siteId).changes > 0;
 }
 
 // ---- Paid audits ----
-export function createAccountAudit({ id, site, siteId, accountId }) {
-  db.prepare("INSERT INTO audits (id, site, site_id, tier, account_id, status, created_at) VALUES (?, ?, ?, 'paid', ?, 'queued', ?)").run(
-    id, site, siteId, accountId, now(),
+export function createAccountAudit({ id, site, siteId, accountId, scheduled = false }) {
+  db.prepare("INSERT INTO audits (id, site, site_id, tier, account_id, status, scheduled, created_at) VALUES (?, ?, ?, 'paid', ?, 'queued', ?, ?)").run(
+    id, site, siteId, accountId, scheduled ? 1 : 0, now(),
   );
 }
 
@@ -152,7 +185,7 @@ export function listAccountAudits(accountId, limit = 50) {
 }
 
 export function countAccountAuditsSince(accountId, sinceIso) {
-  return db.prepare('SELECT COUNT(*) AS n FROM audits WHERE account_id = ? AND created_at >= ?').get(accountId, sinceIso).n;
+  return db.prepare('SELECT COUNT(*) AS n FROM audits WHERE account_id = ? AND scheduled = 0 AND created_at >= ?').get(accountId, sinceIso).n;
 }
 
 export function hasRunningAudit(siteId) {
@@ -169,3 +202,56 @@ export function useTokenOnce(jti, exp) {
     return false;
   }
 }
+
+// ---- Google connections ----
+export function saveGoogleConnection(accountId, refreshTokenEnc, scope) {
+  db.prepare(
+    'INSERT INTO google_connections (account_id, refresh_token, scope, connected_at) VALUES (?, ?, ?, ?) ON CONFLICT(account_id) DO UPDATE SET refresh_token = excluded.refresh_token, scope = excluded.scope, connected_at = excluded.connected_at',
+  ).run(accountId, refreshTokenEnc, scope ?? null, now());
+}
+export const getGoogleConnection = (accountId) => db.prepare('SELECT * FROM google_connections WHERE account_id = ?').get(accountId) || null;
+export function deleteGoogleConnection(accountId) {
+  db.prepare('DELETE FROM google_connections WHERE account_id = ?').run(accountId);
+  db.prepare('UPDATE sites SET gsc_property = NULL WHERE account_id = ?').run(accountId);
+}
+export function setSiteProperty(siteId, property) {
+  db.prepare('UPDATE sites SET gsc_property = ? WHERE id = ?').run(property, siteId);
+}
+
+// ---- Keywords ----
+export const listKeywords = (siteId) => db.prepare('SELECT * FROM keywords WHERE site_id = ? ORDER BY keyword').all(siteId);
+export const countKeywordsForAccount = (accountId) =>
+  db.prepare('SELECT COUNT(*) AS n FROM keywords k JOIN sites s ON s.id = k.site_id WHERE s.account_id = ?').get(accountId).n;
+export function addKeyword({ id, siteId, keyword }) {
+  const r = db.prepare('INSERT OR IGNORE INTO keywords (id, site_id, keyword, created_at) VALUES (?, ?, ?, ?)').run(id, siteId, keyword, now());
+  return r.changes > 0;
+}
+export const removeKeyword = (siteId, keywordId) => db.prepare('DELETE FROM keywords WHERE site_id = ? AND id = ?').run(siteId, keywordId).changes > 0;
+
+// ---- Simple cache ----
+export function cacheGet(key) {
+  const row = db.prepare('SELECT value, expires FROM cache WHERE key = ?').get(key);
+  return row && row.expires > Date.now() ? JSON.parse(row.value) : null;
+}
+export function cacheSet(key, value, ttlMs) {
+  db.prepare('INSERT OR REPLACE INTO cache (key, value, expires) VALUES (?, ?, ?)').run(key, JSON.stringify(value), Date.now() + ttlMs);
+}
+export function cacheDeletePrefix(prefix) {
+  db.prepare('DELETE FROM cache WHERE key LIKE ?').run(`${prefix}%`);
+}
+
+// ---- Monthly reports ----
+export function activeSitesForReports() {
+  return db.prepare("SELECT s.*, a.email, a.name, a.plan FROM sites s JOIN accounts a ON a.id = s.account_id WHERE a.status = 'active'").all();
+}
+export const getReportRun = (siteId, period) => db.prepare('SELECT * FROM report_runs WHERE site_id = ? AND period = ?').get(siteId, period) || null;
+export function setReportRun(siteId, period, fields) {
+  db.prepare('INSERT OR IGNORE INTO report_runs (site_id, period, status) VALUES (?, ?, ?)').run(siteId, period, 'pending');
+  const keys = Object.keys(fields);
+  db.prepare(`UPDATE report_runs SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE site_id = ? AND period = ?`).run(...keys.map((k) => fields[k]), siteId, period);
+}
+export function previousDoneAudit(siteId, beforeIso) {
+  const row = db.prepare("SELECT * FROM audits WHERE site_id = ? AND status = 'done' AND created_at < ? ORDER BY created_at DESC LIMIT 1").get(siteId, beforeIso);
+  return row ? { ...row, result: JSON.parse(row.result) } : null;
+}
+export const pendingReportRuns = () => db.prepare("SELECT * FROM report_runs WHERE status = 'pending'").all();

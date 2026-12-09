@@ -16,7 +16,7 @@ export function buildApp() {
   app.get('/health', async () => ({ ok: true, queue: queueStats() }));
 
   app.addHook('onRequest', async (req, reply) => {
-    if (req.url === '/health') return;
+    if (req.url === '/health' || req.url.startsWith('/oauth/')) return;
     const key = req.headers['x-api-key'] || '';
     const ok = config.apiKey && key.length === config.apiKey.length && crypto.timingSafeEqual(Buffer.from(key), Buffer.from(config.apiKey));
     if (!ok) return reply.code(401).send({ error: 'Unauthorized' });

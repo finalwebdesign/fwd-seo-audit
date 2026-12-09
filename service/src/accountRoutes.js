@@ -6,6 +6,8 @@ import { signToken, verifyToken } from './tokens.js';
 import { normaliseSiteUrl } from './safety.js';
 import { enqueueAudit } from './queue.js';
 import * as db from './db.js';
+import { registerGoogleRoutes } from './googleRoutes.js';
+import { googleConfigured } from './google.js';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const STATUSES = ['active', 'suspended', 'terminated'];
@@ -94,7 +96,9 @@ export function registerAccountRoutes(app) {
     return {
       account: publicAccount(req.account),
       usage: { scansThisMonth: used, scansPerMonth: req.plan.scansPerMonth },
-      sites: db.listSites(req.account.id),
+      google: { configured: googleConfigured(), connected: Boolean(db.getGoogleConnection(req.account.id)) },
+      keywordsUsed: db.countKeywordsForAccount(req.account.id),
+      sites: db.listSites(req.account.id).map((s) => ({ ...s, keywords: db.listKeywords(s.id) })),
       audits: db.listAccountAudits(req.account.id, 30),
     };
   });
@@ -130,6 +134,8 @@ export function registerAccountRoutes(app) {
     enqueueAudit({ id, url: new URL(site.url), maxPages: req.plan.maxPages });
     return reply.code(202).send({ id, status: 'queued' });
   });
+
+  registerGoogleRoutes(app, me);
 
   app.get('/v1/me/audits/:auditId', { preHandler: me }, async (req, reply) => {
     const audit = db.getAudit(req.params.auditId);
