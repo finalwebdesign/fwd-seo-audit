@@ -1,0 +1,20 @@
+{
+  "name": "fwd-seo-audit-service",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Audit service for the Final Web Design SEO audit tool",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "cheerio": "^1.2.0",
+    "fastify": "^5.12.0",
+    "undici": "^7.30.5"
+  }
+}
