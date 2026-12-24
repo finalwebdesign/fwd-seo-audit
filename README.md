@@ -56,3 +56,13 @@ Subscribers click "Open SEO Dashboard" in WHMCS, which sends a one-time login li
 4. Google Auth Platform (OAuth consent screen): External; app name "Final Web Design SEO Audit"; your support email; authorized domain `finalwebdesign.com`; links to your privacy policy and terms. Add the scope `https://www.googleapis.com/auth/webmasters.readonly`.
 5. Clients > Create client > Web application. Authorized redirect URI: `https://audit.finalwebdesign.com/oauth/google/callback` (your `PUBLIC_URL` + `/oauth/google/callback`). Put the ID and secret in `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
 6. Publish the app and submit it for verification. `webmasters.readonly` is a sensitive scope: until Google verifies the app, users see an "unverified app" warning, and while the app is in Testing mode only listed test users can connect and their connection expires after 7 days.
+
+## Install on the cPanel/WHM server
+
+As root (WHM > Server Configuration > Terminal):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/finalwebdesign/fwd-seo-audit/main/deploy/cpanel-install.sh -o /root/fwd-install.sh && bash /root/fwd-install.sh
+```
+
+It clones the code to `/home/finalwebdesign/fwd-seo-audit`, creates `service/.env` with random keys, runs the service under systemd on `127.0.0.1:8091` (not reachable from outside), installs and activates the WordPress plugin pointed at that local address, and copies the WHMCS module. Run the same command again to update.
